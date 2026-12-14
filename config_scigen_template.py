@@ -5,5 +5,6 @@ out_name = 'sc_kag500_000'   #'Output name of generated materials'
 gnn_eval_path = './gnn_eval'
 stab_pred_name_A = "stab_240409-113155"    # 'yymmdd-hhmmss' # The model name for stability prediction (A)
 stab_pred_name_B = "stab_240402-111754"   # 'yymmdd-hhmmss' # The model name for stability prediction (B)
+thermo_pred_name = ""   # Train with gnn_eval/train_thermo.py → thermo_<timestamp>
 mag_pred_name = "mag_240815-085301"   # 'yymmdd-hhmmss' # The model name for magnetic prediction
 seedn = 42

@@ -13,6 +13,20 @@ import imageio
 from ase import Atoms
 from ase.data import covalent_radii
 from pymatgen.core import Structure, Lattice
+
+# Windows locale often defaults to GBK; SMACT data files are UTF-8.
+if os.name == "nt":
+    import builtins
+    _orig_open = builtins.open
+
+    def _open_utf8_default(file, mode="r", buffering=-1, encoding=None, errors=None,
+                           newline=None, closefd=True, opener=None):
+        if isinstance(mode, str) and "b" not in mode and encoding is None:
+            encoding = "utf-8"
+        return _orig_open(file, mode, buffering, encoding, errors, newline, closefd, opener)
+
+    builtins.open = _open_utf8_default
+
 import smact
 from smact.screening import pauling_test
 import periodictable
@@ -203,7 +217,7 @@ def lattice_matrix_to_params_torch(lattice_matrix):
 
 def output_gen(data_path):
     # for recon, gen, opt
-    data = torch.load(data_path, map_location='cpu')
+    data = torch.load(data_path, map_location='cpu', weights_only=False)
     keys = list(data.keys())
     lengths = data['lengths']
     angles = data['angles']

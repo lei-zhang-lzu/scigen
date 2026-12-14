@@ -26,6 +26,60 @@ def parse_none_or_value(argument, obj=float):
         return None
     return obj(argument)
 
+def composition_site_symbols(
+    formula: str,
+    type_known: str,
+    num_known: int,
+    num_atom: int,
+) -> list[str]:
+    """把化学式展开成位点元素列表：前 num_known 个钉 type_known，其余按剩余组成填充。"""
+    from pymatgen.core import Composition
+
+    counts = {
+        el: int(round(amt))
+        for el, amt in Composition(formula).as_dict().items()
+        if int(round(amt)) > 0
+    }
+    total = sum(counts.values())
+    if total <= 0:
+        raise ValueError(f"无法从化学式「{formula}」得到原子")
+    if total != num_atom:
+        if num_atom % total == 0:
+            k = num_atom // total
+            counts = {el: n * k for el, n in counts.items()}
+        else:
+            raise ValueError(
+                f"化学式「{formula}」有 {total} 个原子，与 num_atom={num_atom} 不一致"
+            )
+    if counts.get(type_known, 0) < num_known:
+        raise ValueError(
+            f"化学式「{formula}」中 {type_known} 不足 {num_known} 个，无法钉在约束位点"
+        )
+    rest_counts = dict(counts)
+    rest_counts[type_known] = rest_counts[type_known] - num_known
+    rest: list[str] = []
+    for el, n in rest_counts.items():
+        rest.extend([el] * n)
+    random.shuffle(rest)
+    out = [type_known] * num_known + rest
+    if len(out) != num_atom:
+        raise ValueError("组成展开后原子数不匹配")
+    missing = [s for s in out if s not in chemical_symbols]
+    if missing:
+        raise ValueError(f"不支持的元素：{', '.join(sorted(set(missing)))}")
+    return out
+
+
+def _formula_natoms(formula: str) -> int:
+    from pymatgen.core import Composition
+
+    counts = Composition(formula).as_dict()
+    n = sum(int(round(amt)) for amt in counts.values())
+    if n <= 0:
+        raise ValueError(f"无法从化学式「{formula}」得到原子数")
+    return n
+
+
 class SampleDataset(Dataset):      
     def __init__(self, dataset, 
                  natm_range, 
@@ -38,7 +92,10 @@ class SampleDataset(Dataset):
                  c_vec_cons, 
                  reduced_mask, 
                  seed, 
-                 device):
+                 device,
+                 composition=None,
+                 pin_atom_types=False,
+                 bond_species=None):
         super().__init__()
         self.seed = seed
         set_seeds(self.seed)
@@ -56,6 +113,15 @@ class SampleDataset(Dataset):
         self.c_vec_cons = c_vec_cons
         self.reduced_mask = reduced_mask
         self.device = device
+        self.composition = (composition or "").strip() or None
+        self.pin_atom_types = bool(pin_atom_types)
+        self.bond_species = (bond_species or "").strip() or None
+        self.comp_natoms = _formula_natoms(self.composition) if self.composition else None
+        self.comp_has_oxygen = False
+        if self.composition:
+            from pymatgen.core import Composition as _C
+
+            self.comp_has_oxygen = "O" in _C(self.composition).as_dict()
         self.num_atom_distribution()
         self.process()
         self.generate_dataset()   
@@ -96,7 +162,18 @@ class SampleDataset(Dataset):
             if self.use_min_bond_len:
                 for k, v in metallic_radius.items():
                     self.min_bond_len_dict[k] = 2*v
-            self.bond_len_list = [max(kde_dict[s].resample(1).item(), self.min_bond_len_dict[s]) for s in self.type_known_list]
+            bond_keys = [self.bond_species or s for s in self.type_known_list]
+            oxide_bond = (self.bond_species == "O") or self.comp_has_oxygen
+            self.bond_len_list = []
+            for s in bond_keys:
+                if s not in kde_dict:
+                    raise ValueError(f"键长 KDE 不支持元素「{s}」")
+                bl = float(kde_dict[s].resample(1).item())
+                if oxide_bond:
+                    bl = min(max(bl, 1.60), 2.60)
+                else:
+                    bl = max(bl, self.min_bond_len_dict.get(s, 0))
+                self.bond_len_list.append(bl)
         self.frac_z_known_list = [random.uniform(0, 1) for _ in range(self.total_num)]
         self.is_carbon = self.dataset == 'carbon_24' 
 
@@ -117,16 +194,31 @@ class SampleDataset(Dataset):
                               reduced_mask=self.reduced_mask, 
                               device=self.device)    
             num_known = sc_material.num_known
-            type_distribution = self.distributions_dict[sc].copy()
-            type_distribution[:num_known+1] = [0] * (num_known + 1)
-            type_distribution[:self.natm_min] = [0] * self.natm_min
-            sum_p = sum(type_distribution)
-            assert sum_p > 0.0, f"sum_p is {sum_p}, type_distribution: {type_distribution}"
-            type_distribution_norm = [p / sum_p for p in type_distribution] 
-            num_atom = np.random.choice(len(type_distribution_norm), 1, p = type_distribution_norm)[0]
+            if self.comp_natoms is not None:
+                num_atom = int(self.comp_natoms)
+                if num_atom <= num_known:
+                    raise ValueError(
+                        f"化学式原子数 {num_atom} 不能少于约束位点数 {num_known}"
+                    )
+            else:
+                type_distribution = self.distributions_dict[sc].copy()
+                type_distribution[:num_known+1] = [0] * (num_known + 1)
+                type_distribution[:self.natm_min] = [0] * self.natm_min
+                sum_p = sum(type_distribution)
+                assert sum_p > 0.0, f"sum_p is {sum_p}, type_distribution: {type_distribution}"
+                type_distribution_norm = [p / sum_p for p in type_distribution]
+                num_atom = np.random.choice(len(type_distribution_norm), 1, p=type_distribution_norm)[0]
             sc_material.num_atom = num_atom
             sc_material.frac_coords_all()
             sc_material.atm_types_all()
+            if self.composition:
+                symbols = composition_site_symbols(
+                    self.composition, type_known, num_known, num_atom
+                )
+                types_idx = [chemical_symbols.index(s) for s in symbols]
+                sc_material.atom_types = torch.tensor(types_idx)
+                if self.pin_atom_types:
+                    sc_material.mask_t = torch.ones_like(sc_material.mask_t)
 
             self.num_known_list.append(num_known)
             self.num_atom_list.append(num_atom)

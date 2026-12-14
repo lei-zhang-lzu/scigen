@@ -8,8 +8,10 @@ from torch_geometric.loader import DataLoader
 from ase import Atoms
 from pymatgen.io.ase import AseAtomsAdaptor
 import zipfile
-# Local imports
-sys.path.append('../')
+# Local imports (project root, independent of cwd)
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 from config_scigen import gnn_eval_path
 sys.path.append(gnn_eval_path)
 from script.mat_utils import (
@@ -28,6 +30,7 @@ def parse_arguments(job_dir, out_name):
     parser.add_argument('--gen_cif', type=lambda x: x.lower() == 'true', default=True, help="Generate CIF files")
     parser.add_argument('--gen_movie', type=lambda x: x.lower() == 'true', default=False, help="Generate movies of structures")
     parser.add_argument('--screen_mag', type=lambda x: x.lower() == 'true', default=False, help="Screen magnetic materials")
+    parser.add_argument('--screen_thermo', type=lambda x: x.lower() == 'true', default=False, help="Screen with thermodynamic GNN (ehull / formation energy)")
     parser.add_argument('--idx_list', nargs='+', default=['0', '1', '2'])
     parser.add_argument('--supercell', nargs='+', default=['1', '1', '1']) 
     return parser.parse_args()

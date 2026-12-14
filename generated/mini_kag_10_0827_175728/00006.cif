@@ -1,0 +1,36 @@
+# generated using pymatgen
+data_Ca2La3Co4Bi
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   5.49564722
+_cell_length_b   5.49564643
+_cell_length_c   10.16788864
+_cell_angle_alpha   87.33968452
+_cell_angle_beta   103.31834497
+_cell_angle_gamma   120.00000598
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Ca2La3Co4Bi
+_chemical_formula_sum   'Ca2 La3 Co4 Bi1'
+_cell_volume   257.93371490
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Co  Co0  1  0.00000000  0.00000000  0.67564189  1
+  Co  Co1  1  0.50000000  0.00000000  0.67564189  1
+  Co  Co2  1  0.00000000  0.50000000  0.67564189  1
+  La  La3  1  0.50117427  0.49887514  0.49544433  1
+  Ca  Ca4  1  0.99954212  0.49732575  0.16620935  1
+  Co  Co5  1  0.50017053  0.49750036  0.17484449  1
+  Bi  Bi6  1  0.00162208  0.99755466  0.93150038  1
+  La  La7  1  0.00130710  0.99703759  0.41197771  1
+  Ca  Ca8  1  0.49992600  0.99726832  0.16614385  1
+  La  La9  1  0.50165009  0.49772164  0.85071188  1

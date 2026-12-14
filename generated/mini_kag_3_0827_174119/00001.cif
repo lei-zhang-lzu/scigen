@@ -1,0 +1,36 @@
+# generated using pymatgen
+data_Li2Fe3GeB2PtO
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   5.07487746
+_cell_length_b   5.07487765
+_cell_length_c   5.02382421
+_cell_angle_alpha   99.24132908
+_cell_angle_beta   99.16945625
+_cell_angle_gamma   119.99999806
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Li2Fe3GeB2PtO
+_chemical_formula_sum   'Li2 Fe3 Ge1 B2 Pt1 O1'
+_cell_volume   106.16113221
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Fe  Fe0  1  0.00000000  0.00000000  0.64689636  1
+  Fe  Fe1  1  0.50000000  0.00000000  0.64689636  1
+  Fe  Fe2  1  0.00000000  0.50000000  0.64689636  1
+  Li  Li3  1  0.49468184  0.49396843  0.14770129  1
+  O  O4  1  0.49894035  0.48708865  0.64798594  1
+  B  B5  1  0.74589163  0.73975307  0.64554995  1
+  B  B6  1  0.74672592  0.25047845  0.64669347  1
+  Li  Li7  1  0.99700290  0.49230877  0.14460108  1
+  Ge  Ge8  1  0.49346682  0.99733090  0.14783569  1
+  Pt  Pt9  1  0.99432689  0.99321586  0.14716481  1

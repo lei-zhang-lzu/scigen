@@ -9,6 +9,12 @@ from hydra.experimental import compose
 from hydra import initialize_config_dir
 from pymatgen.core.structure import Structure   
 from pathlib import Path
+import pathlib
+import os
+
+# Checkpoints were pickled on Linux; allow PosixPath on Windows
+if os.name == "nt":
+    pathlib.PosixPath = pathlib.WindowsPath
 
 import smact
 from smact.screening import pauling_test
@@ -115,10 +121,14 @@ def load_model(model_path, load_data=False, testing=True):
                     [int(ckpt.parts[-1].split('-')[0].split('=')[1]) for ckpt in ckpts if 'last' not in ckpt.parts[-1]])
                 ckpt = str(ckpts[ckpt_epochs.argsort()[-1]])
         hparams = os.path.join(model_path, "hparams.yaml")
-        model = model.load_from_checkpoint(ckpt, hparams_file=hparams, strict=False)
+        # PL 2.x: load_from_checkpoint is a classmethod; cannot call on an instance
+        # Torch 2.6+: default weights_only=True breaks full Lightning ckpts
+        model = type(model).load_from_checkpoint(
+            ckpt, hparams_file=hparams, strict=False, weights_only=False
+        )
         try:
-            model.lattice_scaler = torch.load(model_path / 'lattice_scaler.pt')
-            model.scaler = torch.load(model_path / 'prop_scaler.pt')
+            model.lattice_scaler = torch.load(model_path / 'lattice_scaler.pt', weights_only=False)
+            model.scaler = torch.load(model_path / 'prop_scaler.pt', weights_only=False)
         except:
             pass
 

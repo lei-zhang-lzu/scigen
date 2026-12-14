@@ -11,13 +11,16 @@ import warnings
 import argparse
 import json
 import zipfile
+import shutil
 
 # Set default tensor data type and device
 torch.set_default_dtype(torch.float64)
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
-# Import custom modules
-sys.path.append('../')  # Adjust path for custom modules
+# Import custom modules (project root, independent of cwd)
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 from os.path import join
 from config_scigen import home_dir, hydra_dir, job_dir, out_name
 from script.mat_utils import (
@@ -70,9 +73,10 @@ print("job_dir: ", job_dir)
 pstruct_list = get_pstruct_list(num_atoms, frac_coords, atom_types, lattices, atom_type_prob=True)
 cif_dir = join(job_dir, use_name)
 
-# Remove and recreate the CIF directory
-os.system(f'rm -r {cif_dir}')
-os.makedirs(cif_dir)
+# Remove and recreate the CIF directory (cross-platform)
+if os.path.isdir(cif_dir):
+    shutil.rmtree(cif_dir)
+os.makedirs(cif_dir, exist_ok=True)
 
 # Save structures in CIF format
 if combine_cif:

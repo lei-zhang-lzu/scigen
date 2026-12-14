@@ -2,16 +2,21 @@
 """
 Save the movie of the generated structures in time series
 """
+import os
 import sys
+import argparse
 import numpy as np
 import time
 import torch
 from os.path import join
 import warnings
+
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
 from sc_utils import lattice_params_to_matrix_xy_torch
 from mat_utils import get_traj_pstruct_list, output_gen, movie_structs, convert_seconds_short
-from eval_funcs import parse_arguments
-sys.path.append('../')
 from config_scigen import home_dir, hydra_dir, job_dir, out_name
 torch.set_default_dtype(torch.float64)
 for category in (UserWarning, DeprecationWarning):
@@ -19,7 +24,12 @@ for category in (UserWarning, DeprecationWarning):
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 #%%
-args = parse_arguments(job_dir, out_name)
+parser = argparse.ArgumentParser(description="Make trajectory movies from SCIGEN outputs")
+parser.add_argument('--label', default=out_name, type=str)
+parser.add_argument('--job_dir', default=job_dir, type=str)
+parser.add_argument('--idx_list', nargs='+', default=['0', '1', '2'])
+parser.add_argument('--supercell', nargs='+', default=['1', '1', '1'])
+args = parser.parse_args()
 save_dir = join(home_dir, 'figures')
 label = out_name
 job = job_dir 
@@ -29,9 +39,12 @@ use_path = join(jobdir, f'eval_{use_name}.pt')
 idx_list = [int(idx) for idx in args.idx_list]
 traj_movie_config = {'supercell': np.diag([int(i) for i in args.supercell]), 'rot': '5x,5y,90z'} #TODO: adjust the orientation of the structure if necessary
 frac_coords, atom_types, lengths, angles, num_atoms, run_time, \
-        all_frac_coords, all_atom_types, all_lengths, all_angles = output_gen(use_path)
+        all_frac_coords, all_atom_types, all_lengths, all_angles, eval_setting = output_gen(use_path)
 
-assert all([len(a)>0 for a in [all_frac_coords, all_atom_types, all_lengths, all_angles]]), f"Trajectory data is not available for {use_path}"
+assert all_frac_coords is not None and all([len(a)>0 for a in [all_frac_coords, all_atom_types, all_lengths, all_angles]]), (
+    f"Trajectory data is not available for {use_path}. "
+    f"Re-run generation with --save_traj True first."
+)
 all_lattices = torch.stack([lattice_params_to_matrix_xy_torch(all_lengths[i], all_angles[i]) for i in range(len(all_lengths))])
 total_num = all_lattices.shape[1]
 

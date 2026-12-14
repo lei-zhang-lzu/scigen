@@ -1,0 +1,33 @@
+# generated using pymatgen
+data_Co5TcSb
+_symmetry_space_group_name_H-M   'P 1'
+_cell_length_a   5.02448570
+_cell_length_b   5.02448593
+_cell_length_c   4.83801842
+_cell_angle_alpha   86.37231843
+_cell_angle_beta   86.55101620
+_cell_angle_gamma   120.00000143
+_symmetry_Int_Tables_number   1
+_chemical_formula_structural   Co5TcSb
+_chemical_formula_sum   'Co5 Tc1 Sb1'
+_cell_volume   104.96556664
+_cell_formula_units_Z   1
+loop_
+ _symmetry_equiv_pos_site_id
+ _symmetry_equiv_pos_as_xyz
+  1  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_symmetry_multiplicity
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Co  Co0  1  0.00000000  0.00000000  0.87118703  1
+  Co  Co1  1  0.50000000  0.00000000  0.87118703  1
+  Co  Co2  1  0.00000000  0.50000000  0.87118703  1
+  Tc  Tc3  1  0.75274968  0.24812962  0.37518141  1
+  Co  Co4  1  0.49838769  0.49885786  0.87277055  1
+  Co  Co5  1  0.75257206  0.74790317  0.37381473  1
+  Sb  Sb6  1  0.25037506  0.74600399  0.37118712  1

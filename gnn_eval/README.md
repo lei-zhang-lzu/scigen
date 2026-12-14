@@ -56,10 +56,25 @@ This model identifies materials with energy above the convex hull (`ehull`) belo
 python train_stab_ehull.py
 ```
 
-### [5] GNN for Classifying Magnetic and Non-Magnetic Materials  
+### [5] GNN for Classifying Magnetic and Non-Magnetic Materials
 This model predicts whether a material is magnetic/non-magnetic. Pre-trained model is available [here](https://doi.org/10.6084/m9.figshare.27887097).      
 ```bash
 python train_mag.py
+```
+
+### [6] GNN thermodynamic filter (Ehull / formation energy)
+Binary classifier: keep structures whose convex-hull energy (or formation energy) is below a threshold (default 0.1 eV/atom). Same architecture as the ehull model in `[4]`, with an explicit screening hook.
+
+```bash
+cd gnn_eval
+# copy config_eval_template.py → config_eval.py first
+python train_thermo.py --target ehull --threshold 0.1 --no-wandb
+```
+
+Then in repo-root `config_scigen.py` set `thermo_pred_name` to the printed `thermo_<timestamp>`, and screen:
+
+```bash
+python script/eval_screen.py --label <out_name> --screen_thermo True
 ```
 
 ---

@@ -86,7 +86,10 @@ def main(args):
                             c_vec_cons=c_vec_cons,
                             reduced_mask=args.reduced_mask,
                             seed = seed,
-                            device=device)     
+                            device=device,
+                            composition=getattr(args, "composition", None),
+                            pin_atom_types=bool(getattr(args, "pin_atom_types", False)),
+                            bond_species=getattr(args, "bond_species", None))     
     test_loader = DataLoader(test_set, batch_size = args.batch_size)
     step_lr = args.step_lr if args.step_lr >= 0 else recommand_step_lr['gen'][args.dataset]
     start_time = time.time()
@@ -146,5 +149,8 @@ if __name__ == '__main__':
     parser.add_argument('--c_vert', type=lambda x: x.lower() == 'true', default=False, help="Use LZ constraint for vertical bonds")
     parser.add_argument('--frac_z', default=None, type=parse_none_or_value, help="Fraction of z-coordinate of the 2D geometric pattern. If None, return random frac_z in [0, 1).")
     parser.add_argument('--reduced_mask', type=lambda x: x.lower() == 'true', default=False, help="Use reduced mask")
+    parser.add_argument('--composition', default=None, help="钉住化学式组成（其余位点按剩余元素填充，通常为 O）")
+    parser.add_argument('--pin_atom_types', type=lambda x: x.lower() == 'true', default=False, help="扩散时冻结全部原子种类")
+    parser.add_argument('--bond_species', default=None, help="格子键长从该元素的 KDE 采样；氧化物用 O")
     args = parser.parse_args()
     main(args)

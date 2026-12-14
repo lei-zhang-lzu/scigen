@@ -4,11 +4,23 @@ import sys
 import json
 import torch
 from torch import nn
-# Local imports
-sys.path.append('../')
-print(sys.path)  # Print all directories Python searches for modules
+
+# Project root (independent of cwd)
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+_SCRIPT = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT not in sys.path:
+    sys.path.insert(0, _SCRIPT)
+
 from config_scigen import gnn_eval_path, home_dir, hydra_dir, job_dir, out_name, stab_pred_name_A, stab_pred_name_B, mag_pred_name
-sys.path.append(gnn_eval_path)
+try:
+    from config_scigen import thermo_pred_name
+except ImportError:
+    thermo_pred_name = ""
+_gnn = gnn_eval_path if os.path.isabs(gnn_eval_path) else join(_ROOT, gnn_eval_path)
+if _gnn not in sys.path:
+    sys.path.append(_gnn)
 from gnn_eval.utils.data import Dataset_Cls
 from gnn_eval.utils.record import log_buffer, logger
 
@@ -20,13 +32,22 @@ save_dir = os.path.join(home_dir, 'figures')
 
 def main():
     args = parse_arguments(job_dir, out_name)
-    model_names = [stab_pred_name_A, stab_pred_name_B]  #TODO: Adjust the model names if needed
+    model_names = [stab_pred_name_A, stab_pred_name_B]  # structural / generic stability GNNs
+    if args.screen_thermo:
+        if not thermo_pred_name:
+            raise ValueError("screen_thermo=True 但 config_scigen.py 未设置 thermo_pred_name（先跑 gnn_eval/train_thermo.py）")
+        model_names.append(thermo_pred_name)
     if args.screen_mag:
         model_names.append(mag_pred_name)
     jobdir = join(hydra_dir, args.job_dir)
     use_name = f"gen_{args.label}" if args.label else "gen"
     use_path = join(jobdir, f"eval_{use_name}.pt")
-    folder_tag = 'filtered' if not args.screen_mag else 'mag'
+    tags = ["filtered"]
+    if args.screen_thermo:
+        tags.append("thermo")
+    if args.screen_mag:
+        tags.append("mag")
+    folder_tag = "_".join(tags)
     loss_fn = nn.BCEWithLogitsLoss(reduce=False) 
 
     model_list = [{} for _ in range(len(model_names))]
@@ -67,7 +88,13 @@ def main():
         dataset = Dataset_Cls(dfs[-1], **param_dict)
         df = classify_stability(model, dataset, loss_fn, param_dict['scaler'], batch_size, device, logger)
         id_stable = df[df['pred'] == 1]['id'].values
-        logger.info(f"[{i+3}] Model {model_names[i]} classified {len(id_stable)}/{len(dfs[-1])} materials as stable.")
+        stage = "thermo" if model_names[i] == thermo_pred_name else (
+            "mag" if args.screen_mag and model_names[i] == mag_pred_name else "stab"
+        )
+        logger.info(
+            f"[{i+3}] [{stage}] Model {model_names[i]} classified "
+            f"{len(id_stable)}/{len(dfs[-1])} materials as pass."
+        )
         df_ = dfs[-1][dfs[-1]['mpid'].isin(id_stable)].reset_index(drop=True)
         dfs.append(df_)
 
